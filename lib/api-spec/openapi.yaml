@@ -1,0 +1,320 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: threadmaster
+    description: ThreadMaster learning, execution, analysis and chat operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /threadmaster/topics:
+    get:
+      operationId: listThreadTopics
+      tags: [threadmaster]
+      summary: List thread learning topics
+      responses:
+        "200":
+          description: Thread learning topics
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ThreadTopic"
+  /threadmaster/samples:
+    get:
+      operationId: listCodeSamples
+      tags: [threadmaster]
+      summary: List code analyzer samples
+      responses:
+        "200":
+          description: Sample thread programs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CodeSample"
+  /threadmaster/compiler/run:
+    post:
+      operationId: runCode
+      tags: [threadmaster]
+      summary: Run code through compiler API
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunCodeRequest"
+      responses:
+        "200":
+          description: Code execution result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RunCodeResult"
+        "400":
+          description: Invalid request
+  /threadmaster/analyzer/analyze:
+    post:
+      operationId: analyzeCode
+      tags: [threadmaster]
+      summary: Analyze thread-related code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnalyzeCodeRequest"
+      responses:
+        "200":
+          description: Code analysis result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnalyzeCodeResult"
+        "400":
+          description: Invalid request
+  /threadmaster/chat:
+    post:
+      operationId: askStudyBuddy
+      tags: [threadmaster]
+      summary: Ask the thread study buddy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatRequest"
+      responses:
+        "200":
+          description: Chat response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatResponse"
+        "400":
+          description: Invalid request
+  /threadmaster/thread-tasks:
+    get:
+      operationId: getThreadTasks
+      tags: [threadmaster]
+      summary: Demonstrate backend parallel thread tasks
+      responses:
+        "200":
+          description: Parallel task telemetry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ThreadTaskTelemetry"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ThreadTopic:
+      type: object
+      properties:
+        id:
+          type: string
+        level:
+          type: string
+          enum: [Beginner, Intermediate, Advanced]
+        title:
+          type: string
+        summary:
+          type: string
+        explanation:
+          type: string
+        diagram:
+          type: string
+        examples:
+          type: array
+          items:
+            $ref: "#/components/schemas/CodeExample"
+      required: [id, level, title, summary, explanation, diagram, examples]
+    CodeExample:
+      type: object
+      properties:
+        language:
+          type: string
+          enum: [cpp, java, python]
+        code:
+          type: string
+      required: [language, code]
+    CodeSample:
+      type: object
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        language:
+          type: string
+          enum: [cpp, java, python]
+        kind:
+          type: string
+          enum: [correct, incorrect]
+        code:
+          type: string
+        lesson:
+          type: string
+      required: [id, title, language, kind, code, lesson]
+    RunCodeRequest:
+      type: object
+      properties:
+        language:
+          type: string
+          enum: [cpp, java, python]
+        code:
+          type: string
+        stdin:
+          type: string
+      required: [language, code]
+    RunCodeResult:
+      type: object
+      properties:
+        output:
+          type: string
+        errors:
+          type: string
+        executionTimeMs:
+          type: number
+        status:
+          type: string
+        engine:
+          type: string
+      required: [output, errors, executionTimeMs, status, engine]
+    AnalyzeCodeRequest:
+      type: object
+      properties:
+        language:
+          type: string
+          enum: [cpp, java, python]
+        code:
+          type: string
+      required: [language, code]
+    AnalyzerIssue:
+      type: object
+      properties:
+        line:
+          type: integer
+        severity:
+          type: string
+          enum: [info, warning, error]
+        message:
+          type: string
+        hint:
+          type: string
+      required: [line, severity, message, hint]
+    LineExplanation:
+      type: object
+      properties:
+        line:
+          type: integer
+        code:
+          type: string
+        explanation:
+          type: string
+      required: [line, code, explanation]
+    AnalyzeCodeResult:
+      type: object
+      properties:
+        output:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: "#/components/schemas/AnalyzerIssue"
+        explanation:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineExplanation"
+        flow:
+          type: array
+          items:
+            type: string
+        threadCreationLines:
+          type: array
+          items:
+            type: integer
+      required: [output, errors, explanation, flow, threadCreationLines]
+    ChatMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+      required: [role, content]
+    ChatRequest:
+      type: object
+      properties:
+        message:
+          type: string
+        history:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+      required: [message]
+    ChatResponse:
+      type: object
+      properties:
+        answer:
+          type: string
+        suggestions:
+          type: array
+          items:
+            type: string
+        memorySize:
+          type: integer
+      required: [answer, suggestions, memorySize]
+    ThreadTaskResult:
+      type: object
+      properties:
+        name:
+          type: string
+        workerThreadId:
+          type: integer
+        durationMs:
+          type: number
+        result:
+          type: string
+      required: [name, workerThreadId, durationMs, result]
+    ThreadTaskTelemetry:
+      type: object
+      properties:
+        mode:
+          type: string
+        startedAt:
+          type: string
+        totalDurationMs:
+          type: number
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ThreadTaskResult"
+      required: [mode, startedAt, totalDurationMs, tasks]
